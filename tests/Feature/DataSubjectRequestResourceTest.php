@@ -1,5 +1,6 @@
 <?php
 
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Storage;
 use JeffersonGoncalves\Filament\LgpdDsar\LgpdDsarPlugin;
 use JeffersonGoncalves\Filament\LgpdDsar\Resources\DataSubjectRequests\DataSubjectRequestResource;
@@ -61,7 +62,7 @@ it('verifies the requester and links the data subject', function () {
     Livewire::test(ViewDataSubjectRequest::class, ['record' => $request->getKey()])
         ->assertActionHidden('fulfil')
         ->callAction('verify', ['subject_type' => TestUser::class, 'subject_id' => (string) $this->subject->getKey()])
-        ->assertHasNoActionErrors();
+        ->assertHasNoFormErrors();
 
     $request->refresh();
 
@@ -112,7 +113,7 @@ it('completes manual rights with a response and rejects with a reason', function
 
     Livewire::test(ViewDataSubjectRequest::class, ['record' => $rejected->getKey()])
         ->callAction('reject', ['reason' => ''])
-        ->assertHasActionErrors(['reason' => 'required']);
+        ->assertHasFormErrors(['reason' => 'required']);
 
     Livewire::test(ViewDataSubjectRequest::class, ['record' => $rejected->getKey()])
         ->callAction('reject', ['reason' => 'Identity not confirmed.']);
@@ -129,8 +130,7 @@ it('completes manual rights with a response and rejects with a reason', function
 it('offers the same actions on the table rows', function () {
     $request = LgpdDsar::open(RequestType::Access);
 
-    Livewire::test(ListDataSubjectRequests::class)
-        ->assertTableActionHidden('fulfil', $request)
+    Livewire::test(ListDataSubjectRequests::class)->assertActionHidden(TestAction::make('fulfil')->table($request))
         ->callTableAction('reject', $request, ['reason' => 'Duplicate.']);
 
     expect($request->fresh()->status)->toBe(RequestStatus::Rejected);
